@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GERCEP Dashboard</title>
+
+  <!-- Google Fonts: Inter untuk angka presisi, Plus Jakarta Sans untuk UI modern -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css" />
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+</head>
+<body>
+  <!-- Header Minimalis -->
+  <header class="app-header">
+    <div class="header-content">
+      <div class="brand">
+        <div class="live-indicator">
+          <span class="pulsing-dot"></span>
+        </div>
+        <div>
+          <h1>GERCEP</h1>
+          <p>Gerak Cepat Emergency Protection</p>
+        </div>
+      </div>
+      <div class="status-badges">
+        <span id="dbStatus" class="badge warn">Database: menunggu</span>
+        <span id="gpsStatus" class="badge warn">GPS: belum valid</span>
+        <span id="mpuStatus" class="badge warn">MPU6050: belum siap</span>
+        <span id="wifiStatus" class="badge warn">WiFi: terputus</span>
+        <span id="conditionBadge" class="badge warn">Kondisi: menunggu</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="bento-container">
+    <!-- Kolom Kiri Utama -->
+    <div class="bento-left">
+      
+      <!-- Baris Atas: Peta & Status Utama -->
+      <div class="bento-row bento-hero">
+        
+        <!-- Peta (Lebih lebar) -->
+        <div class="bento-card map-card">
+          <div class="card-header">
+            <h2>Live Tracking</h2>
+            <div class="card-actions">
+              <button id="centerBtn" class="icon-btn" title="Pusatkan Lokasi">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+              <button id="openMapsBtn" class="icon-btn" title="Buka di Maps">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </button>
+            </div>
+          </div>
+          <div class="map-wrapper">
+            <div id="map"></div>
+          </div>
+        </div>
+
+        <!-- Kolom Samping Peta: Status & Power -->
+        <div class="bento-col hero-side">
+          <!-- Kondisi -->
+          <div class="bento-card condition-card">
+            <div class="card-header"><h2>Klasifikasi Kondisi</h2></div>
+            <div class="condition-display">
+              <div id="conditionText" class="value big-status">-</div>
+              <div id="conditionReason" class="reason-text">-</div>
+            </div>
+          </div>
+
+          <!-- Power Switch Baru -->
+          <div class="bento-card power-card">
+            <div class="power-control">
+              <label class="premium-switch">
+                <input type="checkbox" id="powerToggle">
+                <div class="switch-track">
+                  <div class="switch-thumb">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                      <line x1="12" y1="2" x2="12" y2="12"></line>
+                    </svg>
+                  </div>
+                </div>
+              </label>
+              <div class="power-text">
+                <div class="power-title">Power System</div>
+                <div id="powerStatusText" class="power-value off">NON-AKTIF</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Klarifikasi Aman -->
+          <div class="bento-card alert-action-card" style="padding: 16px 20px;">
+            <button id="falseAlarmBtn" class="action-btn safe-btn">Kirim Klarifikasi Aman</button>
+          </div>
+
+          <!-- Info Dasar -->
+          <div class="bento-card basic-info-card">
+             <div class="info-row">
+               <span class="info-label">Device</span>
+               <span id="deviceName" class="info-val">-</span>
+             </div>
+             <div class="info-row">
+               <span class="info-label">Update</span>
+               <span id="timestampText" class="info-val">-</span>
+             </div>
+          </div>
+        </div>
+      </div> <!-- End Bento Hero Row -->
+
+      <!-- Baris Bawah: Telemetri Data -->
+      <div class="bento-row telemetry-grid">
+        
+        <!-- Orientasi -->
+        <div class="bento-card data-card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+            <h2>Orientasi Helm</h2>
+          </div>
+          
+          <!-- Visualisasi 2D Helm -->
+          <div class="helmet-visualizer">
+            <div class="vis-item">
+              <span class="vis-label">Depan (Roll)</span>
+              <div class="vis-circle">
+                <svg id="helmet-pitch" viewBox="0 0 64 64" width="32" height="32" stroke="var(--primary)" stroke-width="3" fill="none" stroke-linecap="round">
+                  <path d="M12 36 C 12 16, 52 16, 52 36 C 52 46, 42 50, 32 50 C 22 50, 12 46, 12 36 Z"/>
+                  <path d="M22 36 L 42 36"/>
+                </svg>
+              </div>
+            </div>
+            <div class="vis-item">
+              <span class="vis-label">Samping (Pitch)</span>
+              <div class="vis-circle">
+                <svg id="helmet-roll" viewBox="0 0 64 64" width="32" height="32" stroke="var(--accent)" stroke-width="3" fill="none" stroke-linecap="round">
+                  <g transform="translate(64, 0) scale(-1, 1)">
+                    <path d="M10 38 C 10 20, 44 14, 54 30 C 58 36, 56 46, 44 48 C 30 50, 10 46, 10 38 Z"/>
+                    <path d="M40 30 L 52 30"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="data-group">
+            <div class="data-item">
+              <span class="label">Roll</span>
+              <span id="rollText" class="value">-</span>
+            </div>
+            <div class="data-item">
+              <span class="label">Pitch</span>
+              <span id="pitchText" class="value">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Akselerometer -->
+        <div class="bento-card data-card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            <h2>Akselerometer (g)</h2>
+          </div>
+          <div class="data-grid-4">
+            <div class="data-item"><span class="label">X</span><span id="accelXText" class="value small-val">-</span></div>
+            <div class="data-item"><span class="label">Y</span><span id="accelYText" class="value small-val">-</span></div>
+            <div class="data-item"><span class="label">Z</span><span id="accelZText" class="value small-val">-</span></div>
+            <div class="data-item highlight"><span class="label">Total</span><span id="accelTotalText" class="value">-</span></div>
+          </div>
+        </div>
+
+        <!-- Giroskop -->
+        <div class="bento-card data-card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg>
+            <h2>Giroskop (deg/s)</h2>
+          </div>
+          <div class="data-grid-4">
+            <div class="data-item"><span class="label">X</span><span id="gyroXText" class="value small-val">-</span></div>
+            <div class="data-item"><span class="label">Y</span><span id="gyroYText" class="value small-val">-</span></div>
+            <div class="data-item"><span class="label">Z</span><span id="gyroZText" class="value small-val">-</span></div>
+            <div class="data-item highlight"><span class="label">Total</span><span id="gyroTotalText" class="value">-</span></div>
+          </div>
+        </div>
+
+        <!-- Detail GPS -->
+        <div class="bento-card data-card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <h2>Sinyal GPS</h2>
+          </div>
+          <div class="data-grid-2">
+            <div class="data-item"><span class="label">Lat</span><span id="latText" class="value tiny-val">-</span></div>
+            <div class="data-item"><span class="label">Lng</span><span id="lngText" class="value tiny-val">-</span></div>
+            <div class="data-item"><span class="label">Satelit</span><span id="satText" class="value">-</span></div>
+            <div class="data-item"><span class="label">HDOP</span><span id="hdopText" class="value">-</span></div>
+          </div>
+          <div class="hidden-fields" style="display:none;">
+            <!-- Hidden to preserve script compatibility -->
+            <span id="gpsValidText"></span>
+            <a id="mapsLink" href="#"></a>
+          </div>
+        </div>
+
+      </div> <!-- End Telemetry Grid -->
+
+      <!-- Gambar Tips Berkendara -->
+      <div class="bento-card tips-card">
+        <img src="tips-banner.png" alt="Tips Berkendara Aman" class="tips-image">
+      </div>
+
+    </div> <!-- End Bento Left -->
+
+    <!-- Kolom Kanan: History Timeline -->
+    <aside class="bento-right">
+      <div class="bento-card history-card">
+        <div class="history-header">
+          <div>
+            <h2>Aktivitas Sistem</h2>
+            <p class="muted">Jejak data terakhir</p>
+          </div>
+          <button id="refreshHistoryBtn" class="refresh-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+          </button>
+        </div>
+
+        <div class="tolerance-box">
+           <strong>Batas Toleransi Non Kecelakaan</strong>
+           <ul>
+             <li>Roll aman: 135° s/d 157°</li>
+             <li>Pitch aman: -20° s/d -5°</li>
+             <li>Accel Total aman: 0.95 s/d 1.30 g</li>
+             <li>Gyro Total aman: &le; 32 deg/s</li>
+           </ul>
+        </div>
+
+        <div class="timeline-container">
+          <div id="historyList" class="timeline">
+            <div class="timeline-item">
+              <div class="timeline-dot"></div>
+              <div class="timeline-content">Menunggu sinkronisasi data...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
